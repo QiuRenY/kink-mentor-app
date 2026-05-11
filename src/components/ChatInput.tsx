@@ -6,7 +6,7 @@ interface ChatInputProps {
   onSend: (message: string) => void;
   isLoading: boolean;
   onCancel: () => void;
-  compact?: boolean; // true = welcome page inline style
+  compact?: boolean;
 }
 
 export default function ChatInput({ onSend, isLoading, onCancel, compact }: ChatInputProps) {
@@ -36,32 +36,34 @@ export default function ChatInput({ onSend, isLoading, onCancel, compact }: Chat
   };
 
   const inputBox = (
-    <div className="flex items-end gap-3 bg-white rounded-2xl border border-gray-200 px-4 py-3 shadow-sm focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100 focus-within:shadow-md transition-all">
-      <textarea
-        ref={textareaRef}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="随便问点什么..."
-        rows={1}
-        className="flex-1 bg-transparent text-gray-800 resize-none focus:outline-none placeholder-gray-400 text-[15px] leading-relaxed min-h-[24px] max-h-[120px]"
-        disabled={isLoading}
-      />
+    <div className="flex items-end gap-3">
+      <div className="flex-1 bg-[#F2F3F5] rounded-[20px] px-4 py-[10px] border-2 border-transparent focus-within:border-[#1677FF] transition-colors">
+        <textarea
+          ref={textareaRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="输入你的问题..."
+          rows={1}
+          className="w-full bg-transparent text-[#333333] resize-none focus:outline-none placeholder-[#8C8C8C] text-[15px] leading-[1.6] min-h-[24px] max-h-[120px]"
+          disabled={isLoading}
+        />
+      </div>
       {isLoading ? (
         <button
           onClick={onCancel}
-          className="shrink-0 w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors active:scale-95"
+          className="shrink-0 w-[48px] h-[48px] rounded-full bg-[#F2F3F5] hover:bg-[#E5E6EB] active:scale-95 flex items-center justify-center transition-all"
           title="停止"
         >
-          <svg className="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 24 24">
-            <rect x="6" y="6" width="12" height="12" rx="2" />
+          <svg className="w-5 h-5 text-[#8C8C8C]" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="3" />
           </svg>
         </button>
       ) : (
         <button
           onClick={handleSubmit}
           disabled={!input.trim()}
-          className="shrink-0 w-10 h-10 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-all shadow-sm active:scale-95"
+          className="shrink-0 w-[48px] h-[48px] rounded-full bg-[#1677FF] hover:bg-[#4096FF] disabled:opacity-30 disabled:cursor-not-allowed active:scale-95 flex items-center justify-center transition-all"
           title="发送"
         >
           <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -72,21 +74,16 @@ export default function ChatInput({ onSend, isLoading, onCancel, compact }: Chat
     </div>
   );
 
-  // Welcome page: inline in content flow
   if (compact) {
     return (
       <div className="w-full max-w-2xl mx-auto animate-slide-up">
         {inputBox}
-        <p className="text-[11px] text-gray-400 text-center mt-3">
-          Enter 发送 · Shift+Enter 换行 · 所有数据加密存储在本地
-        </p>
       </div>
     );
   }
 
-  // Chat mode: fixed bottom, centered width
   return (
-    <div className="px-4 md:px-6 pt-2 pb-6">
+    <div className="px-4 md:px-6 py-3">
       <div className="max-w-2xl mx-auto">
         {inputBox}
       </div>

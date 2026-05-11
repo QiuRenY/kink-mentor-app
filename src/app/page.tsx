@@ -7,11 +7,12 @@ import ChatMessage from '@/components/ChatMessage';
 import ChatInput from '@/components/ChatInput';
 import { DisplayMessage } from '@/hooks/useChat';
 import { ProviderConfig, streamChatMessage } from '@/lib/ai-provider';
-import { Session, getSession, clearSession, getInitials } from '@/lib/auth';
+import { Session, getSession, clearSession } from '@/lib/auth';
 import { getConversations, createConversation, deleteConversation, updateConversationTitle, getMessages, saveMessage, getSetting, saveSetting } from '@/lib/database';
 import { encryptData, decryptData } from '@/lib/encryption';
 import { getRelevantKnowledge } from '@/lib/knowledge';
 import { v4 as uuidv4 } from 'uuid';
+import SettingsPage from '@/components/SettingsPage';
 
 const DEFAULT_CONFIG: ProviderConfig = {
   id: 'xiaomi', name: '小米大模型 (MiMo)',
@@ -20,35 +21,61 @@ const DEFAULT_CONFIG: ProviderConfig = {
 };
 
 const QUICK_PROMPTS = [
-  { text: '什么是 safeword？为什么这么重要？', icon: '🛡️', tag: '安全知识' },
-  { text: '第一次跟 sub 见面聊什么？', icon: '💬', tag: '聊天策略' },
-  { text: '帮我分析一下这段聊天记录', icon: '🔍', tag: '心理分析' },
-  { text: '怎么建立 D/s 关系中的信任？', icon: '🤝', tag: '关系指导' },
-  { text: 'Brat 类型的 sub 怎么应对？', icon: '😏', tag: '角色指南' },
-  { text: '场景结束后的 aftercare 怎么做？', icon: '🧸', tag: '事后关怀' },
+  { text: '什么是 safeword？为什么这么重要？', tag: '安全知识', icon: 'shield' },
+  { text: '第一次跟 sub 见面聊什么？', tag: '聊天策略', icon: 'chat' },
+  { text: '帮我分析一下这段聊天记录', tag: '心理分析', icon: 'search' },
+  { text: '怎么建立 D/s 关系中的信任？', tag: '关系指导', icon: 'handshake' },
+  { text: 'Brat 类型的 sub 怎么应对？', tag: '角色指南', icon: 'users' },
+  { text: '场景结束后的 aftercare 怎么做？', tag: '事后关怀', icon: 'heart' },
 ];
 
+function QuickIcon({ icon, className }: { icon: string; className?: string }) {
+  const cls = `w-6 h-6 ${className || ''}`;
+  switch (icon) {
+    case 'shield': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>;
+    case 'chat': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" /></svg>;
+    case 'search': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>;
+    case 'handshake': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.05 4.575a1.575 1.575 0 10-3.15 0v3m3.15-3v-1.5a1.575 1.575 0 013.15 0v1.5m-3.15 0l-.075 5.925m3.075-5.925v5.925m0 0l-.075 5.925m3.075-5.925l.075 5.925M6 18.75a1.575 1.575 0 100-3.15 1.575 1.575 0 000 3.15zm12 0a1.575 1.575 0 100-3.15 1.575 1.575 0 000 3.15z" /></svg>;
+    case 'users': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>;
+    case 'heart': return <svg className={cls} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" /></svg>;
+    default: return null;
+  }
+}
+
 const PROVIDER_CONFIG_KEY = 'km_provider_config';
-const THEME_KEY = 'km_theme';
 
 export default function ChatPage() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
+  const [session, setSession] = useState<Session | null>(() => {
+    // 同步读取，避免闪烁
+    try {
+      const raw = localStorage.getItem('km_session');
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null;
+    }
+  });
+  const [authChecked, setAuthChecked] = useState(() => {
+    // 如果已有 session，直接标记为已检查，跳过加载界面
+    try {
+      return !!localStorage.getItem('km_session');
+    } catch { return false; }
+  });
   const [providerConfig, setProviderConfig] = useState<ProviderConfig>(DEFAULT_CONFIG);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentConvId, setCurrentConvId] = useState<string | null>(null);
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [showMenu, setShowMenu] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [page, setPage] = useState<'chat' | 'settings'>('chat');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // 二次校验，确保 session 有效
     const s = getSession();
-    if (s) setSession(s);
+    if (s && !session) setSession(s);
+    if (!s && session) setSession(null);
     setAuthChecked(true);
-    const savedTheme = localStorage.getItem(THEME_KEY) as 'light' | 'dark' | null;
-    if (savedTheme) setTheme(savedTheme);
   }, []);
 
   useEffect(() => {
@@ -60,6 +87,17 @@ export default function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // Close menu on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShowMenu(false);
+      }
+    }
+    if (showMenu) document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [showMenu]);
+
   async function loadProviderConfig() {
     try {
       const saved = await getSetting(PROVIDER_CONFIG_KEY);
@@ -69,13 +107,7 @@ export default function ChatPage() {
   }
 
   function handleAuth(s: Session) { setSession(s); setMessages([]); setCurrentConvId(null); setError(null); }
-  function handleLogout() { clearSession(); setSession(null); setMessages([]); setCurrentConvId(null); }
-
-  function toggleTheme() {
-    const next = theme === 'light' ? 'dark' : 'light';
-    setTheme(next);
-    localStorage.setItem(THEME_KEY, next);
-  }
+  function handleLogout() { clearSession(); setSession(null); setMessages([]); setCurrentConvId(null); setPage('chat'); }
 
   async function loadConversation(convId: string) {
     try {
@@ -88,33 +120,42 @@ export default function ChatPage() {
       setMessages(decrypted);
       setCurrentConvId(convId);
       setError(null);
+      setSidebarOpen(false);
     } catch (e) { console.error(e); }
   }
 
-  function startNewConversation() { setMessages([]); setCurrentConvId(null); setError(null); }
+  function startNewConversation() { setMessages([]); setCurrentConvId(null); setError(null); setSidebarOpen(false); }
 
   async function handleDeleteConversation(id: string) {
     await deleteConversation(id);
     if (currentConvId === id) startNewConversation();
   }
 
-  // Export conversation as markdown
   async function exportConversation() {
     if (!messages.length) return;
-    let md = `# Kink Mentor 对话记录\n\n`;
-    md += `导出时间：${new Date().toLocaleString('zh-CN')}\n\n---\n\n`;
+    let md = `# Kink Mentor 对话记录\n\n导出时间：${new Date().toLocaleString('zh-CN')}\n\n---\n\n`;
     for (const msg of messages) {
-      const role = msg.role === 'user' ? '👤 你' : '🔮 Kink Mentor';
-      const time = new Date(msg.timestamp).toLocaleString('zh-CN');
-      md += `### ${role} · ${time}\n\n${msg.content}\n\n---\n\n`;
+      const role = msg.role === 'user' ? '你' : 'Kink Mentor';
+      md += `### ${role} · ${new Date(msg.timestamp).toLocaleString('zh-CN')}\n\n${msg.content}\n\n---\n\n`;
     }
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kink-mentor-${new Date().toISOString().slice(0, 10)}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+
+    // Try Web Share API (works on Android)
+    if (navigator.share) {
+      try {
+        const blob = new Blob([md], { type: 'text/plain' });
+        const file = new File([blob], `kink-mentor-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+        await navigator.share({ title: 'Kink Mentor 对话', text: md });
+        setShowMenu(false);
+        return;
+      } catch {}
+    }
+    // Fallback: copy to clipboard
+    try {
+      await navigator.clipboard.writeText(md);
+      alert('对话已复制到剪贴板');
+    } catch {
+      prompt('复制以下内容：', md);
+    }
     setShowMenu(false);
   }
 
@@ -144,7 +185,6 @@ export default function ChatPage() {
     setIsLoading(true);
 
     try {
-      // Get relevant knowledge based on user message
       const knowledge = getRelevantKnowledge(content);
 
       const stream = streamChatMessage(providerConfig, [
@@ -178,79 +218,118 @@ export default function ChatPage() {
     }
   }
 
-  if (!authChecked) return <div className="h-screen bg-[#f7f8fa] flex items-center justify-center"><div className="animate-pulse text-gray-400">加载中...</div></div>;
+  if (!authChecked) return <div className="h-screen bg-[#F7F8FA]" />;
   if (!session) return <AuthPage onAuth={handleAuth} />;
 
-  const isDark = theme === 'dark';
-  const bg = isDark ? '#1a1a2e' : '#f7f8fa';
-  const bgCard = isDark ? '#16213e' : '#ffffff';
-  const textPrimary = isDark ? '#e2e8f0' : '#1a1a2e';
-  const textSecondary = isDark ? '#94a3b8' : '#6b7280';
-  const border = isDark ? '#334155' : '#e5e7eb';
+  // Settings page (inline, works in Capacitor)
+  if (page === 'settings') {
+    return <SettingsPage onBack={() => setPage('chat')} onLogout={handleLogout} />;
+  }
 
   return (
-    <div className="h-screen flex" style={{ background: bg, color: textPrimary }}>
-      <ConversationList profileId={session.userId} currentId={currentConvId} onSelect={loadConversation} onNew={startNewConversation} onDelete={handleDeleteConversation} />
+    <div className="h-screen flex bg-[#F7F8FA]">
+      {/* Sidebar overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/20 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
 
+      {/* Sidebar */}
+      <div className={`fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+        <ConversationList
+          profileId={session.userId}
+          currentId={currentConvId}
+          onSelect={loadConversation}
+          onNew={startNewConversation}
+          onDelete={handleDeleteConversation}
+        />
+      </div>
+
+      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar */}
-        <div className="flex items-center justify-between px-4 py-2" style={{ borderBottom: `1px solid ${border}` }}>
-          <div className="flex items-center gap-2">
+        {/* Top nav — 56px, white, with dividers */}
+        <div className="flex items-center justify-between px-4 h-[56px] bg-white border-b border-[#E5E6EB] shrink-0">
+          {/* Hamburger */}
+          <button
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="w-[44px] h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all lg:hidden"
+          >
+            <svg className="w-[22px] h-[22px] text-[#333333]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
+
+          {/* Title */}
+          <div className="flex items-center gap-2.5">
             <img src="/icon.svg" alt="KM" className="w-7 h-7 rounded-lg" />
-            <span className="text-sm font-medium" style={{ color: textPrimary }}>Kink Mentor</span>
+            <span className="text-[16px] font-semibold text-[#333333]">Kink Mentor</span>
           </div>
-          <div className="flex items-center gap-1">
-            {/* Theme toggle */}
-            <button onClick={toggleTheme} className="p-2 rounded-lg hover:opacity-80 transition-opacity" title={isDark ? '浅色模式' : '深色模式'}>
-              {isDark ? '☀️' : '🌙'}
+
+          {/* Menu */}
+          <div className="relative" ref={menuRef}>
+            <button
+              onClick={() => setShowMenu(!showMenu)}
+              className={`w-[44px] h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all ${showMenu ? 'bg-[#F2F3F5]' : ''}`}
+            >
+              <svg className="w-[22px] h-[22px] text-[#333333]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z" />
+              </svg>
             </button>
-            {/* Menu */}
-            <div className="relative">
-              <button onClick={() => setShowMenu(!showMenu)} className="p-2 rounded-lg hover:opacity-80 transition-opacity">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01" /></svg>
-              </button>
-              {showMenu && (
-                <div className="absolute right-0 top-full mt-1 w-44 rounded-xl shadow-lg py-1 z-50" style={{ background: bgCard, border: `1px solid ${border}` }}>
-                  <button onClick={exportConversation} className="w-full text-left px-4 py-2.5 text-sm hover:opacity-80 transition-opacity" style={{ color: textPrimary }}>
-                    📥 导出对话
-                  </button>
-                  <a href="/settings" className="block px-4 py-2.5 text-sm hover:opacity-80 transition-opacity" style={{ color: textPrimary }}>
-                    ⚙️ 设置
-                  </a>
-                  <button onClick={handleLogout} className="w-full text-left px-4 py-2.5 text-sm hover:opacity-80 transition-opacity" style={{ color: textPrimary }}>
-                    🚪 退出登录
-                  </button>
-                </div>
-              )}
-            </div>
+            {showMenu && (
+              <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-[#E5E6EB] py-1 z-50 animate-fade-in">
+                <button
+                  onClick={exportConversation}
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] active:bg-[#F2F3F5] transition-colors flex items-center gap-2.5"
+                >
+                  <svg className="w-[18px] h-[18px] text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                  导出对话
+                </button>
+                <button
+                  onClick={() => { setPage('settings'); setShowMenu(false); }}
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] transition-colors flex items-center gap-2.5"
+                >
+                  <svg className="w-[18px] h-[18px] text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  设置
+                </button>
+                <div className="h-px bg-[#E5E6EB] my-1" />
+                <button
+                  onClick={handleLogout}
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#FF4D4F] hover:bg-[#FFF1F0] active:bg-[#FFCCC7] transition-colors flex items-center gap-2.5"
+                >
+                  <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" /></svg>
+                  退出登录
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Messages area */}
-        <div className="flex-1 overflow-y-auto">
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto" onClick={() => { if (showMenu) setShowMenu(false); }}>
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-start pt-[12vh] px-4 md:px-8">
+            <div className="h-full flex flex-col items-center justify-start pt-[8vh] px-4 md:px-8">
               <div className="max-w-2xl w-full">
-                <div className="text-center mb-8 animate-fade-in">
-                  <img src="/icon.svg" alt="KM" className="w-[72px] h-[72px] rounded-2xl mx-auto mb-5 shadow-lg" />
-                  <h1 className="text-2xl font-bold mb-1" style={{ color: textPrimary }}>你好，{session.username}</h1>
-                  <p className="text-sm" style={{ color: textSecondary }}>你的 DOM/S 角色导师 · 圈内知识 · 聊天策略 · 心理分析</p>
+                {/* Welcome */}
+                <div className="text-center mb-10 animate-fade-in">
+                  <img src="/icon.svg" alt="KM" className="w-20 h-20 rounded-2xl mx-auto mb-5" />
+                  <h1 className="text-[28px] font-bold text-[#333333] mb-2.5">你好，{session.username}</h1>
+                  <p className="text-[16px] text-[#8C8C8C]">你的 DOM/S 角色导师 · 圈内知识 · 聊天策略 · 心理分析</p>
                 </div>
+
+                {/* Input */}
                 <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} compact />
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-8 animate-slide-up">
+
+                {/* Quick prompts — 2x3 grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-10 animate-slide-up">
                   {QUICK_PROMPTS.map((q, i) => (
-                    <button key={i} onClick={() => sendMessage(q.text)}
-                      className="group rounded-2xl p-4 text-left transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.98]"
-                      style={{ background: bgCard, border: `1px solid ${border}` }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = isDark ? '#1e3a5f' : '#eff6ff')}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = bgCard)}
+                    <button
+                      key={i}
+                      onClick={() => sendMessage(q.text)}
+                      className="group bg-[#F2F3F5] hover:bg-[#E5E6EB] active:scale-[0.98] rounded-[14px] px-5 py-4 h-[120px] flex flex-col items-start justify-between text-left transition-all"
                     >
-                      <div className="flex items-start gap-3">
-                        <span className="text-xl mt-0.5 group-hover:scale-110 transition-transform">{q.icon}</span>
-                        <div className="flex-1 min-w-0">
-                          <span className="inline-block text-[10px] px-2 py-0.5 rounded-full mb-2 font-medium" style={{ background: isDark ? '#1e3a5f' : '#eff6ff', color: '#3b82f6' }}>{q.tag}</span>
-                          <p className="text-sm leading-relaxed" style={{ color: textPrimary }}>{q.text}</p>
-                        </div>
+                      <QuickIcon icon={q.icon} className="text-[#1677FF] group-hover:text-[#4096FF] transition-colors" />
+                      <div className="w-full">
+                        <span className="block text-[14px] text-[#8C8C8C] mb-0.5">{q.tag}</span>
+                        <p className="text-[15px] text-[#333333] leading-[1.4] line-clamp-2">{q.text}</p>
                       </div>
                     </button>
                   ))}
@@ -258,11 +337,11 @@ export default function ChatPage() {
               </div>
             </div>
           ) : (
-            <div className="max-w-2xl mx-auto py-4 px-2 pb-4">
+            <div className="max-w-2xl mx-auto py-5 px-4 md:px-6 pb-4">
               {messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)}
               {error && (
-                <div className="px-4 mb-4 animate-fade-in">
-                  <div className="rounded-xl px-4 py-3 text-sm flex items-center gap-2" style={{ background: isDark ? '#3b1111' : '#fef2f2', border: `1px solid ${isDark ? '#7f1d1d' : '#fecaca'}`, color: isDark ? '#fca5a5' : '#ef4444' }}>
+                <div className="mb-4 animate-fade-in">
+                  <div className="rounded-[14px] bg-[#FFF1F0] border border-[#FFCCC7] px-4 py-3 text-[14px] text-[#FF4D4F] flex items-center gap-2">
                     <span>⚠️</span><span>{error}</span>
                   </div>
                 </div>
@@ -272,7 +351,12 @@ export default function ChatPage() {
           )}
         </div>
 
-        {messages.length > 0 && <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} />}
+        {/* Bottom input */}
+        {messages.length > 0 && (
+          <div className="bg-[#F7F8FA] border-t border-[#E5E6EB]">
+            <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} />
+          </div>
+        )}
       </div>
     </div>
   );

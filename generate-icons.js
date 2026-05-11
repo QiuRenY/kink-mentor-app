@@ -1,107 +1,265 @@
-const sharp = require('sharp');
+const { PNG } = require('pngjs');
 const fs = require('fs');
 const path = require('path');
 
-const svgPath = path.join(__dirname, 'public', 'icon.svg');
-const svg = fs.readFileSync(svgPath);
+function createIcon(size, isForeground = false) {
+  const png = new PNG({ width: size, height: size });
+  const s = size;
+  const cx = s / 2;
+  const cy = s * 0.45;
 
-const outDir = path.join(__dirname, 'public', 'icons');
-if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-
-async function generate() {
-  console.log('Generating icons...');
-
-  // App icons - all sizes needed for iOS & Android
-  const iconSizes = [
-    // iOS
-    { name: 'icon-20.png', size: 20 },
-    { name: 'icon-20@2x.png', size: 40 },
-    { name: 'icon-20@3x.png', size: 60 },
-    { name: 'icon-29.png', size: 29 },
-    { name: 'icon-29@2x.png', size: 58 },
-    { name: 'icon-29@3x.png', size: 87 },
-    { name: 'icon-40.png', size: 40 },
-    { name: 'icon-40@2x.png', size: 80 },
-    { name: 'icon-40@3x.png', size: 120 },
-    { name: 'icon-60@2x.png', size: 120 },
-    { name: 'icon-60@3x.png', size: 180 },
-    { name: 'icon-76.png', size: 76 },
-    { name: 'icon-76@2x.png', size: 152 },
-    { name: 'icon-83.5@2x.png', size: 167 },
-    { name: 'icon-1024.png', size: 1024 },
-    // Android
-    { name: 'mdpi-48.png', size: 48 },
-    { name: 'hdpi-72.png', size: 72 },
-    { name: 'xhdpi-96.png', size: 96 },
-    { name: 'xxhdpi-144.png', size: 144 },
-    { name: 'xxxhdpi-192.png', size: 192 },
-    // PWA
-    { name: 'icon-192.png', size: 192 },
-    { name: 'icon-512.png', size: 512 },
-  ];
-
-  for (const { name, size } of iconSizes) {
-    await sharp(svg).resize(size, size, { fit: 'cover' }).png().toFile(path.join(outDir, name));
-    console.log(`  ✓ ${name} (${size}x${size})`);
+  // Helper to set pixel
+  function setPixel(x, y, r, g, b, a) {
+    if (x < 0 || x >= s || y < 0 || y >= s) return;
+    const idx = (s * y + x) << 2;
+    // Alpha blend
+    const srcA = a / 255;
+    const dstA = png.data[idx + 3] / 255;
+    const outA = srcA + dstA * (1 - srcA);
+    if (outA > 0) {
+      png.data[idx] = Math.round((r * srcA + png.data[idx] * dstA * (1 - srcA)) / outA);
+      png.data[idx + 1] = Math.round((g * srcA + png.data[idx + 1] * dstA * (1 - srcA)) / outA);
+      png.data[idx + 2] = Math.round((b * srcA + png.data[idx + 2] * dstA * (1 - srcA)) / outA);
+      png.data[idx + 3] = Math.round(outA * 255);
+    }
   }
 
-  // Also copy main ones to public root
-  await sharp(svg).resize(192, 192).png().toFile(path.join(__dirname, 'public', 'icon-192.png'));
-  await sharp(svg).resize(512, 512).png().toFile(path.join(__dirname, 'public', 'icon-512.png'));
-  await sharp(svg).resize(32, 32).png().toFile(path.join(__dirname, 'public', 'favicon.png'));
-
-  console.log('\nGenerating splash screens...');
-
-  // Splash screens - gradient background + centered icon
-  const splashSizes = [
-    { name: 'splash-2732x2732.png', w: 2732, h: 2732 },  // iPad Pro 12.9"
-    { name: 'splash-1290x2796.png', w: 1290, h: 2796 },  // iPhone 15 Pro Max
-    { name: 'splash-1179x2556.png', w: 1179, h: 2556 },  // iPhone 15 Pro
-    { name: 'splash-1170x2532.png', w: 1170, h: 2532 },  // iPhone 14
-    { name: 'splash-1284x2778.png', w: 1284, h: 2778 },  // iPhone 14 Plus
-    { name: 'splash-1125x2436.png', w: 1125, h: 2436 },  // iPhone X/XS
-    { name: 'splash-828x1792.png', w: 828, h: 1792 },    // iPhone XR
-    { name: 'splash-750x1334.png', w: 750, h: 1334 },    // iPhone 8
-    { name: 'splash-1080x1920.png', w: 1080, h: 1920 },  // Android common
-    { name: 'splash-1440x2560.png', w: 1440, h: 2560 },  // Android QHD
-  ];
-
-  // Create gradient background + centered icon for splash
-  const iconSize = 300;
-  const iconBuffer = await sharp(svg).resize(iconSize, iconSize).png().toBuffer();
-
-  for (const { name, w, h } of splashSizes) {
-    // Create gradient background (dark purple to darker purple)
-    const background = Buffer.from(`
-      <svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" style="stop-color:#4c1d95"/>
-            <stop offset="50%" style="stop-color:#3b0764"/>
-            <stop offset="100%" style="stop-color:#1e1b4b"/>
-          </linearGradient>
-        </defs>
-        <rect width="${w}" height="${h}" fill="url(#g)"/>
-      </svg>
-    `);
-
-    // Calculate center position
-    const left = Math.round((w - iconSize) / 2);
-    const top = Math.round((h - iconSize) / 2) - 100; // slightly above center
-
-    await sharp(background)
-      .composite([{
-        input: iconBuffer,
-        left,
-        top,
-      }])
-      .png()
-      .toFile(path.join(outDir, name));
-
-    console.log(`  ✓ ${name} (${w}x${h})`);
+  // Fill background
+  if (!isForeground) {
+    for (let y = 0; y < s; y++) {
+      for (let x = 0; x < s; x++) {
+        // Gradient from top-left to bottom-right
+        const t = (x + y) / (s * 2);
+        const r = Math.round(26 + (13 - 26) * t);
+        const g = Math.round(10 + (5 - 10) * t);
+        const b = Math.round(46 + (24 - 46) * t);
+        
+        // Subtle radial glow
+        const dx = (x - cx) / s;
+        const dy = (y - cy) / s;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const glow = Math.max(0, 1 - dist * 2) * 0.15;
+        
+        png.data[(s * y + x) << 2] = Math.min(255, r + Math.round(glow * 139));
+        png.data[((s * y + x) << 2) + 1] = Math.min(255, g + Math.round(glow * 92));
+        png.data[((s * y + x) << 2) + 2] = Math.min(255, b + Math.round(glow * 246));
+        png.data[((s * y + x) << 2) + 3] = 255;
+      }
+    }
   }
 
-  console.log('\nDone! All icons and splash screens generated.');
+  // Draw chain links (simplified pixel art)
+  const linkSize = s * 0.18;
+  const linkWidth = Math.max(2, s * 0.055);
+  
+  // Top chain link (oval)
+  drawOval(png, cx - linkSize * 0.3, cy - linkSize * 0.15, linkSize * 0.5, linkSize * 0.35, -0.5, linkWidth, 200, 180, 255, 150, isForeground);
+  
+  // Bottom chain link (oval, interlocked)
+  drawOval(png, cx + linkSize * 0.3, cy + linkSize * 0.25, linkSize * 0.5, linkSize * 0.35, -0.5, linkWidth, 200, 180, 255, 130, isForeground);
+
+  // Draw "KM" text
+  drawText(png, 'KM', cx, cy + s * 0.22, s * 0.22, 255, 255, 255, 240, isForeground);
+  
+  // Draw "MENTOR" tagline
+  drawText(png, 'MENTOR', cx, cy + s * 0.38, s * 0.065, 200, 180, 255, 150, isForeground);
+
+  return png;
 }
 
-generate().catch(console.error);
+function drawOval(png, cx, cy, rx, ry, angle, width, r, g, b, a, isForeground) {
+  const s = png.width;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  
+  for (let y = Math.floor(cy - ry - width); y <= Math.ceil(cy + ry + width); y++) {
+    for (let x = Math.floor(cx - rx - width); x <= Math.ceil(cx + rx + width); x++) {
+      if (x < 0 || x >= s || y < 0 || y >= s) continue;
+      
+      // Rotate point
+      const dx = x - cx;
+      const dy = y - cy;
+      const rx2 = dx * cos + dy * sin;
+      const ry2 = -dx * sin + dy * cos;
+      
+      // Check if on oval border
+      const dist = Math.sqrt((rx2 / rx) ** 2 + (ry2 / ry) ** 2);
+      const borderDist = Math.abs(dist - 1) * Math.max(rx, ry);
+      
+      if (borderDist < width / 2) {
+        const alpha = Math.max(0, 1 - borderDist / (width / 2)) * a;
+        if (isForeground) {
+          setPixelDirect(png, x, y, r, g, b, alpha);
+        } else {
+          setPixelWithBlend(png, x, y, r, g, b, alpha);
+        }
+      }
+    }
+  }
+}
+
+function drawText(png, text, cx, cy, fontSize, r, g, b, a, isForeground) {
+  const s = png.width;
+  const charWidth = fontSize * 0.65;
+  const charHeight = fontSize;
+  const startX = cx - (text.length * charWidth) / 2;
+  const startY = cy - charHeight / 2;
+  
+  // Simple bitmap font for KM and MENTOR
+  const chars = {
+    'K': [
+      [1,0,0,1],
+      [1,0,1,0],
+      [1,1,0,0],
+      [1,0,1,0],
+      [1,0,0,1],
+    ],
+    'M': [
+      [1,0,0,0,1],
+      [1,1,0,1,1],
+      [1,0,1,0,1],
+      [1,0,0,0,1],
+      [1,0,0,0,1],
+    ],
+    'E': [
+      [1,1,1],
+      [1,0,0],
+      [1,1,0],
+      [1,0,0],
+      [1,1,1],
+    ],
+    'N': [
+      [1,0,0,0,1],
+      [1,1,0,0,1],
+      [1,0,1,0,1],
+      [1,0,0,1,1],
+      [1,0,0,0,1],
+    ],
+    'T': [
+      [1,1,1],
+      [0,1,0],
+      [0,1,0],
+      [0,1,0],
+      [0,1,0],
+    ],
+    'O': [
+      [0,1,0],
+      [1,0,1],
+      [1,0,1],
+      [1,0,1],
+      [0,1,0],
+    ],
+    'R': [
+      [1,1,0],
+      [1,0,1],
+      [1,1,0],
+      [1,0,1],
+      [1,0,1],
+    ],
+  };
+  
+  let offsetX = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const bitmap = chars[char];
+    if (!bitmap) continue;
+    
+    const bw = bitmap[0].length;
+    const bh = bitmap.length;
+    const scale = charHeight / bh;
+    const charX = startX + offsetX;
+    
+    for (let by = 0; by < bh; by++) {
+      for (let bx = 0; bx < bw; bx++) {
+        if (bitmap[by][bx]) {
+          const px = Math.floor(charX + bx * scale);
+          const py = Math.floor(startY + by * scale);
+          const ps = Math.ceil(scale);
+          
+          for (let dy = 0; dy < ps; dy++) {
+            for (let dx = 0; dx < ps; dx++) {
+              const x = px + dx;
+              const y = py + dy;
+              if (x >= 0 && x < s && y >= 0 && y < s) {
+                if (isForeground) {
+                  setPixelDirect(png, x, y, r, g, b, a);
+                } else {
+                  setPixelWithBlend(png, x, y, r, g, b, a);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    
+    offsetX += bw * scale + scale * 0.3;
+  }
+}
+
+function setPixelDirect(png, x, y, r, g, b, a) {
+  const idx = (png.width * y + x) << 2;
+  png.data[idx] = r;
+  png.data[idx + 1] = g;
+  png.data[idx + 2] = b;
+  png.data[idx + 3] = Math.round(a);
+}
+
+function setPixelWithBlend(png, x, y, r, g, b, a) {
+  const idx = (png.width * y + x) << 2;
+  const srcA = a / 255;
+  const dstA = png.data[idx + 3] / 255;
+  const outA = srcA + dstA * (1 - srcA);
+  if (outA > 0) {
+    png.data[idx] = Math.round((r * srcA + png.data[idx] * dstA * (1 - srcA)) / outA);
+    png.data[idx + 1] = Math.round((g * srcA + png.data[idx + 1] * dstA * (1 - srcA)) / outA);
+    png.data[idx + 2] = Math.round((b * srcA + png.data[idx + 2] * dstA * (1 - srcA)) / outA);
+    png.data[idx + 3] = Math.round(outA * 255);
+  }
+}
+
+// Generate all icons
+const sizes = {
+  'mipmap-mdpi': 48,
+  'mipmap-hdpi': 72,
+  'mipmap-xhdpi': 96,
+  'mipmap-xxhdpi': 144,
+  'mipmap-xxxhdpi': 192,
+};
+
+const androidBase = 'C:\\Users\\qiu\\.openclaw\\workspace\\kink-mentor-app\\android\\app\\src\\main\\res';
+
+Object.entries(sizes).forEach(([folder, size]) => {
+  const dir = path.join(androidBase, folder);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+
+  // Full icon
+  const icon = createIcon(size, false);
+  const buffer = PNG.sync.write(icon);
+  fs.writeFileSync(path.join(dir, 'ic_launcher.png'), buffer);
+  fs.writeFileSync(path.join(dir, 'ic_launcher_round.png'), buffer);
+
+  // Foreground
+  const fg = createIcon(size, true);
+  const fgBuffer = PNG.sync.write(fg);
+  fs.writeFileSync(path.join(dir, 'ic_launcher_foreground.png'), fgBuffer);
+
+  console.log(`${folder}: ${size}x${size} ✓`);
+});
+
+// Public icons
+const publicDir = 'C:\\Users\\qiu\\.openclaw\\workspace\\kink-mentor-app\\public';
+
+const favicon = createIcon(32, false);
+fs.writeFileSync(path.join(publicDir, 'favicon.png'), PNG.sync.write(favicon));
+
+const icon192 = createIcon(192, false);
+fs.writeFileSync(path.join(publicDir, 'icon-192.png'), PNG.sync.write(icon192));
+
+const icon512 = createIcon(512, false);
+fs.writeFileSync(path.join(publicDir, 'icon-512.png'), PNG.sync.write(icon512));
+
+console.log('');
+console.log('Public icons ✓');
+console.log('');
+console.log('Done!');

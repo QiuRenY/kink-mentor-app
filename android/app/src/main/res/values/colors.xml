@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#1677FF</color>
+    <color name="colorPrimaryDark">#FFFFFF</color>
+    <color name="colorAccent">#1677FF</color>
+    <color name="splash_bg">#F7F8FA</color>
+    <color name="status_bar_light">#FFFFFF</color>
+    <color name="nav_bar_light">#FFFFFF</color>
+</resources>
