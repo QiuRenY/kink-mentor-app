@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="avbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF6B6B;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FF8E8E;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="avbubble" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFF0F0;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="100" fill="url(#avbg)"/>
+  <!-- Speech bubble -->
+  <path d="M50 65 C50 56, 57 49, 66 49 L134 49 C143 49, 150 56, 150 65 L150 110 C150 119, 143 126, 134 126 L95 126 L75 145 L75 126 L66 126 C57 126, 50 119, 50 110 Z" fill="url(#avbubble)" opacity="0.95"/>
+  <!-- Heart -->
+  <path d="M100 112 C100 112, 86 97, 86 89 C86 83, 91 79, 96 79 C99 79, 100 81, 100 81 C100 81, 101 79, 104 79 C109 79, 114 83, 114 89 C114 97, 100 112, 100 112Z" fill="#FF6B6B"/>
+  <!-- Whisper lines -->
+  <path d="M62 158 Q78 151, 94 158 Q110 165, 126 158 Q142 151, 155 158" stroke="#FFFFFF70" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M72 170 Q88 164, 104 170 Q120 176, 136 170" stroke="#FFFFFF45" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+</svg>

@@ -9,9 +9,10 @@ interface ConversationListProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete: (id: string) => void;
+  onSettings?: () => void;
 }
 
-export default function ConversationList({ profileId, currentId, onSelect, onNew, onDelete }: ConversationListProps) {
+export default function ConversationList({ profileId, currentId, onSelect, onNew, onDelete, onSettings }: ConversationListProps) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function ConversationList({ profileId, currentId, onSelect, onNew
       </div>
 
       {/* List */}
-      <div className="flex-1 overflow-y-auto py-2">
+      <div className="flex-1 overflow-y-auto py-2" style={{ minHeight: 0 }}>
         {conversations.length === 0 ? (
           <div className="px-4 py-8 text-center text-[13px] text-[#8C8C8C]">
             暂无对话
@@ -74,9 +75,9 @@ export default function ConversationList({ profileId, currentId, onSelect, onNew
       </div>
 
       {/* Footer */}
-      <div className="p-3 border-t border-[#E5E6EB]">
+      <div className="p-3 border-t border-[#E5E6EB] shrink-0">
         <button
-          onClick={() => { window.location.href = '/settings'; }}
+          onClick={onSettings}
           className="flex items-center px-3 py-2 rounded-xl hover:bg-[#F7F8FA] transition-colors text-[14px] text-[#8C8C8C] w-full text-left"
           style={{ gap: '8px' }}
         >

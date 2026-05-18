@@ -296,6 +296,7 @@ export default function ChatPage() {
             onSelect={loadConversation}
             onNew={startNewConversation}
             onDelete={handleDeleteConversation}
+            onSettings={() => { setPage('settings'); setSidebarOpen(false); }}
           />
         </div>
       </div>
@@ -412,7 +413,7 @@ export default function ChatPage() {
             </div>
           ) : (
             <div className="max-w-2xl mx-auto py-5 px-4 md:px-6 pb-4">
-              {messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)}
+              {messages.map((msg) => <ChatMessage key={msg.id} message={msg} mentorMode={mentorMode} />)}
               {error && (
                 <div className="mb-4 animate-fade-in">
                   <div className="rounded-[14px] bg-[#FFF1F0] border border-[#FFCCC7] px-4 py-3 text-[14px] text-[#FF4D4F] flex items-center gap-2">

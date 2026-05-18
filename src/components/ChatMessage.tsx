@@ -2,13 +2,16 @@
 
 import ReactMarkdown from 'react-markdown';
 import { DisplayMessage } from '@/hooks/useChat';
+import { MentorMode } from '@/lib/knowledge';
 
 interface ChatMessageProps {
   message: DisplayMessage;
+  mentorMode?: MentorMode;
 }
 
-export default function ChatMessage({ message }: ChatMessageProps) {
+export default function ChatMessage({ message, mentorMode = 'bdsm' }: ChatMessageProps) {
   const isUser = message.role === 'user';
+  const avatarSrc = mentorMode === 'dating' ? '/avatar-dating.svg' : '/avatar.svg';
 
   return (
     <div className={`flex mb-5 animate-fade-in ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
@@ -20,7 +23,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
             你
           </div>
         ) : (
-          <img src="/avatar.svg" alt="Whispr" className="w-8 h-8 rounded-full" />
+          <img src={avatarSrc} alt="Whispr" className="w-8 h-8 rounded-full" />
         )}
       </div>
 
