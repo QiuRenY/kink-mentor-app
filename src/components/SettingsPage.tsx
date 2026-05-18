@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ProviderConfig, PROVIDER_TEMPLATES } from '@/lib/ai-provider';
+import { ProviderConfig, PROVIDER_TEMPLATES, testConnection } from '@/lib/ai-provider';
 import { getSession, clearSession, deleteUser, getInitials } from '@/lib/auth';
 import { saveSetting, getSetting, clearUserData } from '@/lib/database';
 
@@ -24,6 +24,8 @@ export default function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
   const [saved, setSaved] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; latency?: number } | null>(null);
 
   useEffect(() => { loadConfig(); }, []);
 
@@ -43,10 +45,29 @@ export default function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
 
   async function handleSave() {
     try {
-      await saveSetting(PROVIDER_CONFIG_KEY, JSON.stringify({ id: provider, name: PROVIDER_TEMPLATES.find((t) => t.id === provider)?.name || provider, apiKey, baseUrl, model }));
+      await saveSetting(PROVIDER_CONFIG_KEY, JSON.stringify({
+        id: provider,
+        name: PROVIDER_TEMPLATES.find((t) => t.id === provider)?.name || provider,
+        apiKey,
+        baseUrl,
+        model,
+      }));
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (e) { console.error(e); }
+  }
+
+  async function handleTest() {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const result = await testConnection({ id: provider, name: '', apiKey, baseUrl, model });
+      setTestResult(result);
+    } catch (e: any) {
+      setTestResult({ success: false, message: `测试失败: ${e.message}` });
+    } finally {
+      setTesting(false);
+    }
   }
 
   function handleLogout() {
@@ -75,7 +96,13 @@ export default function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
   function handleProviderChange(id: string) {
     setProvider(id);
     const t = PROVIDER_TEMPLATES.find((t) => t.id === id);
-    if (t) { setBaseUrl(t.baseUrl); setModel(t.model); if (id === 'xiaomi') setApiKey(DEFAULT_API_KEY); }
+    if (t) {
+      setBaseUrl(t.baseUrl);
+      setModel(t.model);
+      if (id === 'xiaomi') setApiKey(DEFAULT_API_KEY);
+      else setApiKey('');
+    }
+    setTestResult(null);
   }
 
   if (loading) return <div className="min-h-screen bg-[#F7F8FA] flex items-center justify-center"><div className="text-[#8C8C8C] text-[15px]">加载中...</div></div>;
@@ -108,7 +135,7 @@ export default function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
           <div className="grid grid-cols-2 gap-2">
             {PROVIDER_TEMPLATES.map((t) => (
               <button key={t.id} onClick={() => handleProviderChange(t.id)}
-                className={`p-3 rounded-xl text-left text-[14px] transition-all ${provider === t.id ? 'bg-[#E6F4FF] border-2 border-[#1677FF] text-[#1677FF] font-medium' : 'bg-[#F7F8FA] border-2 border-transparent text-[#333333] hover:bg-[#F2F3F5] active:scale-[0.98]'}`}>
+                className={`p-3 rounded-xl text-left text-[13px] transition-all ${provider === t.id ? 'bg-[#E6F4FF] border-2 border-[#1677FF] text-[#1677FF] font-medium' : 'bg-[#F7F8FA] border-2 border-transparent text-[#333333] hover:bg-[#F2F3F5] active:scale-[0.98]'}`}>
                 {t.id === 'xiaomi' && <span className="mr-1">✓</span>}{t.name}
               </button>
             ))}
@@ -140,6 +167,35 @@ export default function SettingsPage({ onBack, onLogout }: SettingsPageProps) {
           <input type="text" value={model} onChange={(e) => setModel(e.target.value)}
             className="w-full bg-[#F7F8FA] border border-[#E5E6EB] rounded-xl px-4 py-3 text-[15px] text-[#333333] focus:outline-none focus:border-[#1677FF] transition-colors" />
         </section>
+
+        {/* Test Connection */}
+        <button
+          onClick={handleTest}
+          disabled={testing || !apiKey || !baseUrl}
+          className={`w-full rounded-xl py-3 text-[15px] font-medium transition-all ${
+            testing
+              ? 'bg-[#F2F3F5] text-[#8C8C8C] cursor-not-allowed'
+              : 'bg-[#F6FFED] hover:bg-[#D9F7BE] active:scale-[0.99] text-[#389E0D] border border-[#B7EB8F]'
+          }`}
+        >
+          {testing ? '测试中...' : '🔗 测试连接'}
+        </button>
+
+        {testResult && (
+          <div className={`rounded-xl p-4 text-[14px] ${
+            testResult.success
+              ? 'bg-[#F6FFED] border border-[#B7EB8F] text-[#389E0D]'
+              : 'bg-[#FFF2F0] border border-[#FFCCC7] text-[#FF4D4F]'
+          }`}>
+            <div className="flex items-center gap-2 mb-1">
+              <span>{testResult.success ? '✅' : '❌'}</span>
+              <span className="font-medium">{testResult.message}</span>
+            </div>
+            {testResult.latency && (
+              <div className="text-[12px] opacity-70">延迟: {testResult.latency}ms</div>
+            )}
+          </div>
+        )}
 
         {/* Save */}
         <button onClick={handleSave} className="w-full bg-[#1677FF] hover:bg-[#4096FF] active:scale-[0.99] text-white rounded-xl py-3 text-[15px] font-medium transition-all">
