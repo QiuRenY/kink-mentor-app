@@ -1,4 +1,4 @@
-package com.kinkmentor.app;
+package com.whispr.app;
 
 import com.getcapacitor.BridgeActivity;
 
