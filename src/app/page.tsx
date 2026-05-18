@@ -10,7 +10,7 @@ import { ProviderConfig, streamChatMessage } from '@/lib/ai-provider';
 import { Session, getSession, clearSession } from '@/lib/auth';
 import { getConversations, createConversation, deleteConversation, updateConversationTitle, getMessages, saveMessage, getSetting, saveSetting } from '@/lib/database';
 import { encryptData, decryptData } from '@/lib/encryption';
-import { getRelevantKnowledge } from '@/lib/knowledge';
+import { getRelevantKnowledge, MentorMode } from '@/lib/knowledge';
 import { v4 as uuidv4 } from 'uuid';
 import SettingsPage from '@/components/SettingsPage';
 
@@ -20,13 +20,22 @@ const DEFAULT_CONFIG: ProviderConfig = {
   baseUrl: 'https://token-plan-cn.xiaomimimo.com/v1', model: 'mimo-v2.5-pro',
 };
 
-const QUICK_PROMPTS = [
+const BDSM_PROMPTS = [
   { text: '什么是 safeword？为什么这么重要？', tag: '安全知识', icon: 'shield' },
   { text: '第一次跟 sub 见面聊什么？', tag: '聊天策略', icon: 'chat' },
   { text: '帮我分析一下这段聊天记录', tag: '心理分析', icon: 'search' },
   { text: '怎么建立 D/s 关系中的信任？', tag: '关系指导', icon: 'handshake' },
   { text: 'Brat 类型的 sub 怎么应对？', tag: '角色指南', icon: 'users' },
   { text: '场景结束后的 aftercare 怎么做？', tag: '事后关怀', icon: 'heart' },
+];
+
+const DATING_PROMPTS = [
+  { text: '她这样说，我该怎么回？', tag: '话术指导', icon: 'chat' },
+  { text: '帮我分析一下这段聊天记录', tag: '信号判断', icon: 'search' },
+  { text: '怎么开场白不尴尬？', tag: '开场技巧', icon: 'handshake' },
+  { text: '她对我有没有兴趣？', tag: '心理分析', icon: 'users' },
+  { text: '怎么从线上约到线下？', tag: '邀约策略', icon: 'heart' },
+  { text: '第一次约会聊什么？', tag: '约会规划', icon: 'shield' },
 ];
 
 function QuickIcon({ icon, className }: { icon: string; className?: string }) {
@@ -67,6 +76,12 @@ export default function ChatPage() {
   const [showMenu, setShowMenu] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [page, setPage] = useState<'chat' | 'settings'>('chat');
+  const [mentorMode, setMentorMode] = useState<MentorMode>(() => {
+    try {
+      const saved = localStorage.getItem('km_mentor_mode');
+      return (saved === 'dating' || saved === 'bdsm') ? saved : 'bdsm';
+    } catch { return 'bdsm'; }
+  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -109,6 +124,12 @@ export default function ChatPage() {
   function handleAuth(s: Session) { setSession(s); setMessages([]); setCurrentConvId(null); setError(null); }
   function handleLogout() { clearSession(); setSession(null); setMessages([]); setCurrentConvId(null); setPage('chat'); }
 
+  function toggleMentorMode() {
+    const newMode: MentorMode = mentorMode === 'bdsm' ? 'dating' : 'bdsm';
+    setMentorMode(newMode);
+    try { localStorage.setItem('km_mentor_mode', newMode); } catch {}
+  }
+
   async function loadConversation(convId: string) {
     try {
       const encryptedMsgs = await getMessages(convId);
@@ -133,9 +154,9 @@ export default function ChatPage() {
 
   async function exportConversation() {
     if (!messages.length) return;
-    let md = `# Kink Mentor 对话记录\n\n导出时间：${new Date().toLocaleString('zh-CN')}\n\n---\n\n`;
+    let md = `# Whispr 密语 对话记录\n\n导出时间：${new Date().toLocaleString('zh-CN')}\n\n---\n\n`;
     for (const msg of messages) {
-      const role = msg.role === 'user' ? '你' : 'Kink Mentor';
+      const role = msg.role === 'user' ? '你' : 'Whispr';
       md += `### ${role} · ${new Date(msg.timestamp).toLocaleString('zh-CN')}\n\n${msg.content}\n\n---\n\n`;
     }
 
@@ -143,8 +164,8 @@ export default function ChatPage() {
     if (navigator.share) {
       try {
         const blob = new Blob([md], { type: 'text/plain' });
-        const file = new File([blob], `kink-mentor-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
-        await navigator.share({ title: 'Kink Mentor 对话', text: md });
+        const file = new File([blob], `whispr-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
+        await navigator.share({ title: 'Whispr 对话', text: md });
         setShowMenu(false);
         return;
       } catch {}
@@ -159,8 +180,8 @@ export default function ChatPage() {
     setShowMenu(false);
   }
 
-  async function sendMessage(content: string) {
-    if (!content.trim() || isLoading) return;
+  async function sendMessage(content: string, images?: string[]) {
+    if ((!content.trim() && (!images || images.length === 0)) || isLoading) return;
     setError(null);
 
     const userMsgId = uuidv4();
@@ -170,28 +191,48 @@ export default function ChatPage() {
     let convId = currentConvId;
     if (!convId) {
       convId = uuidv4();
-      await createConversation(convId, content.slice(0, 20) + (content.length > 20 ? '...' : ''));
+      await createConversation(convId, (content || '图片消息').slice(0, 20) + ((content || '图片消息').length > 20 ? '...' : ''));
       setCurrentConvId(convId);
     }
 
     setMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content, timestamp: now },
+      { id: userMsgId, role: 'user', content, timestamp: now, images },
       { id: assistantMsgId, role: 'assistant', content: '', timestamp: new Date().toISOString(), isStreaming: true },
     ]);
 
-    const encContent = await encryptData(content);
+    const encContent = await encryptData(content || '[图片]');
     await saveMessage(userMsgId, convId, 'user', encContent);
     setIsLoading(true);
 
     try {
-      const knowledge = getRelevantKnowledge(content);
+      const knowledge = getRelevantKnowledge(content || '图片分析', mentorMode);
 
-      const stream = streamChatMessage(providerConfig, [
+      // Build messages array with images
+      const apiMessages: Array<{ role: string; content: string | Array<{ type: string; text?: string; image_url?: { url: string } }> }> = [
         { role: 'system', content: knowledge },
         ...messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user', content },
-      ]);
+      ];
+
+      // Add user message with images
+      if (images && images.length > 0) {
+        const contentArray: Array<{ type: string; text?: string; image_url?: { url: string } }> = [];
+        if (content) {
+          contentArray.push({ type: 'text', text: content });
+        }
+        images.forEach(img => {
+          contentArray.push({ type: 'image_url', image_url: { url: img } });
+        });
+        // Add instruction for chat screenshot analysis
+        if (images.length > 0 && !content) {
+          contentArray.unshift({ type: 'text', text: '请分析这张聊天截图，识别图中的对话内容。根据气泡位置区分发言身份：右侧气泡是我方发言，左侧气泡是对方发言，系统消息单独列出。请分板块罗列我方和对方的对话原文，不篡改文字，模糊内容标注无法识别。' });
+        }
+        apiMessages.push({ role: 'user', content: contentArray as any });
+      } else {
+        apiMessages.push({ role: 'user', content });
+      }
+
+      const stream = streamChatMessage(providerConfig, apiMessages as any);
 
       let fullResponse = '';
       for await (const chunk of stream) {
@@ -205,7 +246,7 @@ export default function ChatPage() {
       await saveMessage(assistantMsgId, convId, 'assistant', encResponse);
 
       if (messages.length === 0) {
-        await updateConversationTitle(convId, content.slice(0, 20) + (content.length > 20 ? '...' : ''));
+        await updateConversationTitle(convId, (content || '图片消息').slice(0, 20) + ((content || '图片消息').length > 20 ? '...' : ''));
       }
 
       setMessages((prev) => prev.map((m) => m.id === assistantMsgId ? { ...m, isStreaming: false } : m));
@@ -259,9 +300,20 @@ export default function ChatPage() {
           </button>
 
           {/* Title */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center" style={{ gap: '10px' }}>
             <img src="/icon.svg" alt="KM" className="w-7 h-7 rounded-lg" />
-            <span className="text-[16px] font-semibold text-[#333333]">Kink Mentor</span>
+            <span className="text-[16px] font-semibold text-[#333333]">{mentorMode === 'dating' ? '恋爱教练' : '密语导师'}</span>
+            <button
+              onClick={toggleMentorMode}
+              className={`px-2.5 py-1 rounded-full text-[12px] font-medium transition-all active:scale-95 ${
+                mentorMode === 'dating'
+                  ? 'bg-[#FF6B6B] text-white'
+                  : 'bg-[#1677FF] text-white'
+              }`}
+              title={mentorMode === 'dating' ? '切换到 BDSM 导师' : '切换到恋爱教练'}
+            >
+              {mentorMode === 'dating' ? '💕 恋爱' : '🔗 BDSM'}
+            </button>
           </div>
 
           {/* Menu */}
@@ -278,14 +330,16 @@ export default function ChatPage() {
               <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-[#E5E6EB] py-1 z-50 animate-fade-in">
                 <button
                   onClick={exportConversation}
-                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] active:bg-[#F2F3F5] transition-colors flex items-center gap-2.5"
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] active:bg-[#F2F3F5] transition-colors flex items-center"
+                  style={{ gap: '10px' }}
                 >
                   <svg className="w-[18px] h-[18px] text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
                   导出对话
                 </button>
                 <button
                   onClick={() => { setPage('settings'); setShowMenu(false); }}
-                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] transition-colors flex items-center gap-2.5"
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#333333] hover:bg-[#F7F8FA] transition-colors flex items-center"
+                  style={{ gap: '10px' }}
                 >
                   <svg className="w-[18px] h-[18px] text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                   设置
@@ -293,7 +347,8 @@ export default function ChatPage() {
                 <div className="h-px bg-[#E5E6EB] my-1" />
                 <button
                   onClick={handleLogout}
-                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#FF4D4F] hover:bg-[#FFF1F0] active:bg-[#FFCCC7] transition-colors flex items-center gap-2.5"
+                  className="w-full text-left px-4 py-2.5 text-[14px] text-[#FF4D4F] hover:bg-[#FFF1F0] active:bg-[#FFCCC7] transition-colors flex items-center"
+                  style={{ gap: '10px' }}
                 >
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" /></svg>
                   退出登录
@@ -312,15 +367,15 @@ export default function ChatPage() {
                 <div className="text-center mb-10 animate-fade-in">
                   <img src="/icon.svg" alt="KM" className="w-20 h-20 rounded-2xl mx-auto mb-5" />
                   <h1 className="text-[28px] font-bold text-[#333333] mb-2.5">你好，{session.username}</h1>
-                  <p className="text-[16px] text-[#8C8C8C]">你的 DOM/S 角色导师 · 圈内知识 · 聊天策略 · 心理分析</p>
+                  <p className="text-[16px] text-[#8C8C8C]">{mentorMode === 'dating' ? '你的恋爱社交教练 · 聊天技巧 · 约会指导 · 心理分析' : '你的 DOM/S 角色导师 · 圈内知识 · 聊天策略 · 心理分析'}</p>
                 </div>
 
                 {/* Input */}
                 <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} compact />
 
                 {/* Quick prompts — 2x3 grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-10 animate-slide-up">
-                  {QUICK_PROMPTS.map((q, i) => (
+                <div className="grid grid-cols-2 sm:grid-cols-3 mt-10 animate-slide-up" style={{ gap: '12px' }}>
+                  {(mentorMode === 'dating' ? DATING_PROMPTS : BDSM_PROMPTS).map((q, i) => (
                     <button
                       key={i}
                       onClick={() => sendMessage(q.text)}

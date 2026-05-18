@@ -1,5 +1,5 @@
 {
-  "name": "kink-mentor",
+  "name": "whispr",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -21,6 +21,7 @@
     "react-dom": "^19.0.0",
     "react-markdown": "^9.0.0",
     "sql.js": "^1.11.0",
+    "tesseract.js": "^5.1.1",
     "uuid": "^11.0.0"
   },
   "devDependencies": {

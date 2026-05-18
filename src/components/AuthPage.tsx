@@ -49,7 +49,7 @@ export default function AuthPage({ onAuth }: AuthPageProps) {
         {/* Logo */}
         <div className="text-center mb-8">
           <img src="/icon.svg" alt="KM" className="w-16 h-16 rounded-2xl mx-auto mb-4" />
-          <h1 className="text-[22px] font-semibold text-[#333333]">Kink Mentor</h1>
+          <h1 className="text-[22px] font-semibold text-[#333333]">Whispr 密语</h1>
           <p className="text-[14px] text-[#8C8C8C] mt-1">
             {mode === 'login' ? '登录你的账户' : '创建新账户'}
           </p>

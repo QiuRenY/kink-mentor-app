@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.kinkmentor.app',
-  appName: 'Kink Mentor',
+  appId: 'com.whispr.app',
+  appName: 'Whispr',
   webDir: 'out',
   server: {
     androidScheme: 'https',

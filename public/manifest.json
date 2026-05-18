@@ -1,11 +1,11 @@
 {
-  "name": "Kink Mentor",
-  "short_name": "KM",
-  "description": "DOM/S 角色导师",
+  "name": "Whispr 密语",
+  "short_name": "Whispr",
+  "description": "私密情感导师 — 恋爱社交 & 深度关系",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
-  "theme_color": "#0a0a0a",
+  "theme_color": "#6C5CE7",
   "orientation": "portrait-primary",
   "icons": [
     {

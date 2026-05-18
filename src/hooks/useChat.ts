@@ -6,4 +6,5 @@ export interface DisplayMessage {
   content: string;
   timestamp: string;
   isStreaming?: boolean;
+  images?: string[]; // Base64 encoded images
 }

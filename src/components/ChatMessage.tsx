@@ -11,7 +11,8 @@ export default function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === 'user';
 
   return (
-    <div className={`flex gap-2.5 mb-5 animate-fade-in ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+    <div className={`flex mb-5 animate-fade-in ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+    style={{ gap: '10px' }}>
       {/* Avatar */}
       <div className="shrink-0 mt-0.5">
         {isUser ? (
@@ -19,12 +20,21 @@ export default function ChatMessage({ message }: ChatMessageProps) {
             你
           </div>
         ) : (
-          <img src="/icon.svg" alt="KM" className="w-8 h-8 rounded-full" />
+          <img src="/avatar.svg" alt="Whispr" className="w-8 h-8 rounded-full" />
         )}
       </div>
 
       {/* Bubble */}
       <div className={`max-w-[80%] md:max-w-[70%] flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+        {/* Images */}
+        {message.images && message.images.length > 0 && (
+          <div className={`flex flex-wrap mb-2 ${isUser ? 'justify-end' : 'justify-start'}`}
+          style={{ gap: '8px' }}>
+            {message.images.map((img, i) => (
+              <img key={i} src={img} alt="图片" className="max-w-[200px] max-h-[200px] object-cover rounded-xl border border-[#E5E6EB]" />
+            ))}
+          </div>
+        )}
         <div
           className={`rounded-[18px] px-4 py-[14px] ${
             isUser
@@ -45,7 +55,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
             </div>
           )}
           {message.isStreaming && (
-            <span className="inline-flex gap-1 ml-1 align-middle">
+            <span className="inline-flex ml-1 align-middle" style={{ gap: '4px' }}>
               <span className="w-1.5 h-1.5 bg-[#8C8C8C] rounded-full" style={{ animation: 'pulse-dot 1.4s infinite' }} />
               <span className="w-1.5 h-1.5 bg-[#8C8C8C] rounded-full" style={{ animation: 'pulse-dot 1.4s infinite 0.2s' }} />
               <span className="w-1.5 h-1.5 bg-[#8C8C8C] rounded-full" style={{ animation: 'pulse-dot 1.4s infinite 0.4s' }} />

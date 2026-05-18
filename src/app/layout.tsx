@@ -2,13 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Kink Mentor - DOM/S 角色导师',
-  description: '你的字母圈导师，聊天策略、心理分析、圈内知识一站搞定',
+  title: 'Whispr 密语 — 私密情感导师',
+  description: '恋爱社交教练 & 深度关系导师，聊天策略、心理分析、实战话术一站搞定',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Kink Mentor',
+    title: 'Whispr',
   },
 };
 
@@ -17,7 +17,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#f7f8fa',
+  themeColor: '#6C5CE7',
 };
 
 export default function RootLayout({
@@ -32,6 +32,9 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="renderer" content="webkit" />
+        <meta name="format-detection" content="telephone=no" />
       </head>
       <body className="antialiased">
         {children}
