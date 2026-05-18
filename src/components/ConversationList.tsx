@@ -24,7 +24,7 @@ export default function ConversationList({ profileId, currentId, onSelect, onNew
   }
 
   return (
-    <div className="w-[260px] h-full bg-white border-r border-[#E5E6EB] flex flex-col shrink-0">
+    <div className="bg-white border-r border-[#E5E6EB] flex flex-col" style={{ width: '260px', height: '100%', minWidth: '260px', minHeight: 0 }}>
       {/* Header */}
       <div className="p-4 border-b border-[#E5E6EB]">
         <button

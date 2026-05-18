@@ -259,7 +259,7 @@ export default function ChatPage() {
     }
   }
 
-  if (!authChecked) return <div className="h-screen bg-[#F7F8FA]" />;
+  if (!authChecked) return <div className="full-height bg-[#F7F8FA]" />;
   if (!session) return <AuthPage onAuth={handleAuth} />;
 
   // Settings page (inline, works in Capacitor)
@@ -268,31 +268,47 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="h-screen flex bg-[#F7F8FA]">
+    <div className="full-height flex bg-[#F7F8FA]" style={{ overflow: 'hidden' }}>
       {/* Sidebar overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/20 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div className="fixed inset-0 bg-black/20 z-40" style={{ display: 'block' }} onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* Sidebar */}
-      <div className={`fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-200 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-        <ConversationList
-          profileId={session.userId}
-          currentId={currentConvId}
-          onSelect={loadConversation}
-          onNew={startNewConversation}
-          onDelete={handleDeleteConversation}
-        />
+      {/* Sidebar — always in DOM for lg, conditional show for mobile */}
+      <div
+        className="shrink-0"
+        style={{
+          width: sidebarOpen ? '260px' : '0px',
+          minWidth: sidebarOpen ? '260px' : '0px',
+          overflow: 'hidden',
+          position: sidebarOpen ? 'fixed' : 'relative',
+          top: sidebarOpen ? 0 : 'auto',
+          left: sidebarOpen ? 0 : 'auto',
+          bottom: sidebarOpen ? 0 : 'auto',
+          zIndex: sidebarOpen ? 50 : 'auto',
+          transition: 'width 0.2s, min-width 0.2s',
+        }}
+      >
+        <div style={{ width: '260px', height: '100%' }}>
+          <ConversationList
+            profileId={session.userId}
+            currentId={currentConvId}
+            onSelect={loadConversation}
+            onNew={startNewConversation}
+            onDelete={handleDeleteConversation}
+          />
+        </div>
       </div>
 
       {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col" style={{ minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {/* Top nav — 56px, white, with dividers */}
-        <div className="flex items-center justify-between px-4 h-[56px] bg-white border-b border-[#E5E6EB] shrink-0">
+        <div className="flex items-center justify-between px-3 bg-white border-b border-[#E5E6EB] shrink-0" style={{ height: '56px' }}>
           {/* Hamburger */}
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="w-[44px] h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all lg:hidden"
+            className="flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all shrink-0"
+            style={{ width: '44px', height: '44px' }}
           >
             <svg className="w-[22px] h-[22px] text-[#333333]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -300,27 +316,29 @@ export default function ChatPage() {
           </button>
 
           {/* Title */}
-          <div className="flex items-center" style={{ gap: '10px' }}>
-            <img src="/icon.svg" alt="KM" className="w-7 h-7 rounded-lg" />
-            <span className="text-[16px] font-semibold text-[#333333]">{mentorMode === 'dating' ? '恋爱教练' : '密语导师'}</span>
+          <div className="flex items-center" style={{ gap: '8px' }}>
+            <img src="/icon.svg" alt="Whispr" className="rounded-lg" style={{ width: '28px', height: '28px' }} />
+            <span className="font-semibold text-[#333333]" style={{ fontSize: '15px', whiteSpace: 'nowrap' }}>{mentorMode === 'dating' ? '恋爱教练' : '密语导师'}</span>
             <button
               onClick={toggleMentorMode}
-              className={`px-2.5 py-1 rounded-full text-[12px] font-medium transition-all active:scale-95 ${
+              className={`rounded-full font-medium transition-all active:scale-95 ${
                 mentorMode === 'dating'
                   ? 'bg-[#FF6B6B] text-white'
                   : 'bg-[#1677FF] text-white'
               }`}
-              title={mentorMode === 'dating' ? '切换到 BDSM 导师' : '切换到恋爱教练'}
+              style={{ padding: '4px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+              title={mentorMode === 'dating' ? '切换到深度关系导师' : '切换到恋爱教练'}
             >
-              {mentorMode === 'dating' ? '💕 恋爱' : '🔗 BDSM'}
+              {mentorMode === 'dating' ? '💕 恋爱' : '🔗 深度'}
             </button>
           </div>
 
           {/* Menu */}
-          <div className="relative" ref={menuRef}>
+          <div className="relative shrink-0" ref={menuRef}>
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className={`w-[44px] h-[44px] flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all ${showMenu ? 'bg-[#F2F3F5]' : ''}`}
+              className={`flex items-center justify-center rounded-xl hover:bg-[#F2F3F5] active:scale-95 transition-all ${showMenu ? 'bg-[#F2F3F5]' : ''}`}
+              style={{ width: '44px', height: '44px' }}
             >
               <svg className="w-[22px] h-[22px] text-[#333333]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 12.75a.75.75 0 110-1.5.75.75 0 010 1.5zM12 18.75a.75.75 0 110-1.5.75.75 0 010 1.5z" />
@@ -359,27 +377,28 @@ export default function ChatPage() {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto" onClick={() => { if (showMenu) setShowMenu(false); }}>
+        <div className="flex-1" style={{ overflowY: 'auto', minHeight: 0 }} onClick={() => { if (showMenu) setShowMenu(false); }}>
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-start pt-[8vh] px-4 md:px-8">
-              <div className="max-w-2xl w-full">
+            <div className="flex flex-col items-center" style={{ paddingTop: '6vh', paddingLeft: '16px', paddingRight: '16px' }}>
+              <div style={{ maxWidth: '640px', width: '100%' }}>
                 {/* Welcome */}
-                <div className="text-center mb-10 animate-fade-in">
-                  <img src="/icon.svg" alt="KM" className="w-20 h-20 rounded-2xl mx-auto mb-5" />
-                  <h1 className="text-[28px] font-bold text-[#333333] mb-2.5">你好，{session.username}</h1>
-                  <p className="text-[16px] text-[#8C8C8C]">{mentorMode === 'dating' ? '你的恋爱社交教练 · 聊天技巧 · 约会指导 · 心理分析' : '你的 DOM/S 角色导师 · 圈内知识 · 聊天策略 · 心理分析'}</p>
+                <div className="text-center animate-fade-in" style={{ marginBottom: '32px' }}>
+                  <img src="/icon.svg" alt="Whispr" className="rounded-2xl mx-auto" style={{ width: '64px', height: '64px', marginBottom: '16px' }} />
+                  <h1 className="font-bold text-[#333333]" style={{ fontSize: '24px', marginBottom: '10px' }}>你好，{session.username}</h1>
+                  <p className="text-[#8C8C8C]" style={{ fontSize: '14px', lineHeight: '1.5' }}>{mentorMode === 'dating' ? '你的恋爱社交教练 · 聊天技巧 · 约会指导' : '你的私密关系导师 · 圈内知识 · 聊天策略'}</p>
                 </div>
 
                 {/* Input */}
                 <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} compact />
 
                 {/* Quick prompts — 2x3 grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 mt-10 animate-slide-up" style={{ gap: '12px' }}>
+                <div className="grid animate-slide-up" style={{ gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginTop: '28px' }}>
                   {(mentorMode === 'dating' ? DATING_PROMPTS : BDSM_PROMPTS).map((q, i) => (
                     <button
                       key={i}
                       onClick={() => sendMessage(q.text)}
-                      className="group bg-[#F2F3F5] hover:bg-[#E5E6EB] active:scale-[0.98] rounded-[14px] px-5 py-4 h-[120px] flex flex-col items-start justify-between text-left transition-all"
+                      className="group bg-[#F2F3F5] hover:bg-[#E5E6EB] active:scale-[0.98] rounded-[14px] flex flex-col items-start justify-between text-left transition-all"
+                      style={{ padding: '14px 16px', minHeight: '100px' }}
                     >
                       <QuickIcon icon={q.icon} className="text-[#1677FF] group-hover:text-[#4096FF] transition-colors" />
                       <div className="w-full">
@@ -408,7 +427,7 @@ export default function ChatPage() {
 
         {/* Bottom input */}
         {messages.length > 0 && (
-          <div className="bg-[#F7F8FA] border-t border-[#E5E6EB]">
+          <div className="bg-[#F7F8FA] border-t border-[#E5E6EB] shrink-0">
             <ChatInput onSend={sendMessage} isLoading={isLoading} onCancel={() => {}} />
           </div>
         )}

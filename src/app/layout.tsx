@@ -37,6 +37,14 @@ export default function RootLayout({
         <meta name="format-detection" content="telephone=no" />
       </head>
       <body className="antialiased">
+        <script dangerouslySetInnerHTML={{__html: `
+          // Viewport height fix for old Android WebViews
+          function setVh() {
+            document.documentElement.style.setProperty('--vh', (window.innerHeight * 0.01) + 'px');
+          }
+          setVh();
+          window.addEventListener('resize', setVh);
+        `}} />
         {children}
       </body>
     </html>
