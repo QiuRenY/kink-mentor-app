@@ -195,10 +195,11 @@ export default function ChatPage() {
       setCurrentConvId(convId);
     }
 
+    const currentMode = mentorMode;
     setMessages((prev) => [
       ...prev,
-      { id: userMsgId, role: 'user', content, timestamp: now, images },
-      { id: assistantMsgId, role: 'assistant', content: '', timestamp: new Date().toISOString(), isStreaming: true },
+      { id: userMsgId, role: 'user', content, timestamp: now, images, mode: currentMode },
+      { id: assistantMsgId, role: 'assistant', content: '', timestamp: new Date().toISOString(), isStreaming: true, mode: currentMode },
     ]);
 
     const encContent = await encryptData(content || '[图片]');
@@ -384,7 +385,7 @@ export default function ChatPage() {
               <div style={{ maxWidth: '640px', width: '100%' }}>
                 {/* Welcome */}
                 <div className="text-center animate-fade-in" style={{ marginBottom: '32px' }}>
-                  <img src="/icon.svg" alt="Whispr" className="rounded-2xl mx-auto" style={{ width: '64px', height: '64px', marginBottom: '16px' }} />
+                  <img src={mentorMode === 'dating' ? '/avatar-dating.svg' : '/avatar.svg'} alt="Whispr" className="rounded-2xl mx-auto" style={{ width: '64px', height: '64px', marginBottom: '16px' }} />
                   <h1 className="font-bold text-[#333333]" style={{ fontSize: '24px', marginBottom: '10px' }}>你好，{session.username}</h1>
                   <p className="text-[#8C8C8C]" style={{ fontSize: '14px', lineHeight: '1.5' }}>{mentorMode === 'dating' ? '你的恋爱社交教练 · 聊天技巧 · 约会指导' : '你的私密关系导师 · 圈内知识 · 聊天策略'}</p>
                 </div>
@@ -413,7 +414,7 @@ export default function ChatPage() {
             </div>
           ) : (
             <div className="max-w-2xl mx-auto py-5 px-4 md:px-6 pb-4">
-              {messages.map((msg) => <ChatMessage key={msg.id} message={msg} mentorMode={mentorMode} />)}
+              {messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)}
               {error && (
                 <div className="mb-4 animate-fade-in">
                   <div className="rounded-[14px] bg-[#FFF1F0] border border-[#FFCCC7] px-4 py-3 text-[14px] text-[#FF4D4F] flex items-center gap-2">

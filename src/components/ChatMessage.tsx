@@ -6,12 +6,13 @@ import { MentorMode } from '@/lib/knowledge';
 
 interface ChatMessageProps {
   message: DisplayMessage;
-  mentorMode?: MentorMode;
 }
 
-export default function ChatMessage({ message, mentorMode = 'bdsm' }: ChatMessageProps) {
+export default function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === 'user';
-  const avatarSrc = mentorMode === 'dating' ? '/avatar-dating.svg' : '/avatar.svg';
+  // Use the mode stored in the message, fallback to 'bdsm'
+  const msgMode: MentorMode = message.mode || 'bdsm';
+  const avatarSrc = msgMode === 'dating' ? '/avatar-dating.svg' : '/avatar.svg';
 
   return (
     <div className={`flex mb-5 animate-fade-in ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
