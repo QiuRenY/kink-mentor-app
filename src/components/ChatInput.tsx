@@ -243,30 +243,25 @@ export default function ChatInput({ onSend, isLoading, onCancel, compact }: Chat
         </div>
       )}
 
-      <div className="flex items-end" style={{ gap: '12px' }}>
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleImageSelect}
-          accept="image/*"
-          multiple
-          className="hidden"
-        />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="shrink-0 w-[48px] h-[48px] rounded-full bg-[#F2F3F5] hover:bg-[#E5E6EB] active:scale-95 flex items-center justify-center transition-all relative"
-          title="上传图片"
-        >
-          <svg className="w-5 h-5 text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 001.5-1.5V4.5a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v15a1.5 1.5 0 001.5 1.5z" />
-          </svg>
-          {images.length > 0 && (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#1677FF] text-white text-[10px] rounded-full flex items-center justify-center">
-              {images.length}
-            </span>
-          )}
-        </button>
-        <div className="flex-1 bg-[#F2F3F5] rounded-[20px] px-4 py-[10px] border-2 border-transparent focus-within:border-[#1677FF] transition-colors">
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleImageSelect}
+        accept="image/*"
+        multiple
+        className="hidden"
+      />
+      <div className="flex items-end" style={{ gap: '10px' }}>
+        <div className="flex-1 bg-[#F2F3F5] rounded-[20px] px-4 py-[10px] border-2 border-transparent focus-within:border-[#1677FF] transition-colors flex items-end" style={{ gap: '6px' }}>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="shrink-0 w-6 h-6 rounded-full hover:bg-[#E5E6EB] active:scale-90 flex items-center justify-center transition-all mb-0.5"
+            title="上传图片"
+          >
+            <svg className="w-4 h-4 text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 001.5-1.5V4.5a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v15a1.5 1.5 0 001.5 1.5z" />
+            </svg>
+          </button>
           <textarea
             ref={textareaRef}
             value={input}
