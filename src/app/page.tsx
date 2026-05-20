@@ -319,7 +319,7 @@ export default function ChatPage() {
 
           {/* Title */}
           <div className="flex items-center" style={{ gap: '8px' }}>
-            <img src="/icon.svg" alt="Whispr" className="rounded-lg" style={{ width: '28px', height: '28px' }} />
+            <img src={mentorMode === 'dating' ? '/avatar-dating.svg' : '/avatar.svg'} alt="Whispr" className="rounded-lg" style={{ width: '28px', height: '28px' }} />
             <span className="font-semibold text-[#333333]" style={{ fontSize: '15px', whiteSpace: 'nowrap' }}>{mentorMode === 'dating' ? '恋爱教练' : '密语导师'}</span>
             <button
               onClick={toggleMentorMode}
