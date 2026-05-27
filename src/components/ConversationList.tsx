@@ -62,7 +62,13 @@ export default function ConversationList({ profileId, currentId, onSelect, onNew
                 </p>
               </div>
               <button
-                onClick={async (e) => { e.stopPropagation(); await onDelete(conv.id); loadConversations(); }}
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  if (window.confirm('确定删除这条对话？')) {
+                    await onDelete(conv.id);
+                    loadConversations();
+                  }
+                }}
                 className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-[#E5E6EB] active:bg-[#D9DADC] transition-colors shrink-0"
               >
                 <svg className="w-4 h-4 text-[#8C8C8C]" fill="none" stroke="currentColor" viewBox="0 0 24 24">

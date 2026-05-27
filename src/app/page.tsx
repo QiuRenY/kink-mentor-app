@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { App } from '@capacitor/app';
 import AuthPage from '@/components/AuthPage';
 import ConversationList from '@/components/ConversationList';
 import ChatMessage from '@/components/ChatMessage';
@@ -112,6 +113,23 @@ export default function ChatPage() {
     if (showMenu) document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showMenu]);
+
+  // Android hardware back button
+  useEffect(() => {
+    const handleBackButton = () => {
+      if (page === 'settings') {
+        setPage('chat');
+      } else if (sidebarOpen) {
+        setSidebarOpen(false);
+      } else if (showMenu) {
+        setShowMenu(false);
+      } else {
+        App.exitApp();
+      }
+    };
+    App.addListener('backButton', handleBackButton);
+    return () => { App.removeAllListeners(); };
+  }, [page, sidebarOpen, showMenu]);
 
   async function loadProviderConfig() {
     try {
